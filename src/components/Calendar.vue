@@ -1,34 +1,30 @@
 <!-- eslint-disable vue/multi-word-component-names -->
 <script setup lang="ts">
+import { useStore } from '../../stores/store'
 import { ref, computed, onMounted, watch } from 'vue'
 
 const props = defineProps<{
   date?: string
-  locale?: 'ru' | 'en'
 }>()
 
 const emit = defineEmits<{
   (e: 'date-select', date: string): void
 }>()
 
-const currentLocale = ref<{ months: string[]; weekdays: string[] } | null>(null)
+const store =  useStore()
 
-const loadLocale = async (locale: 'ru' | 'en') => {
-  const mod = await import(`../locales/${locale}.json`)
-  currentLocale.value = mod.default || mod
-}
+const currentLocale = computed(() => store.current)
 
 onMounted(() => {
-  loadLocale(props.locale || 'ru')
-  if (props.date) {
-    const d = new Date(props.date)
-    currentMonth.value = d.getMonth()
-    currentYear.value = d.getFullYear()
+  if (props.initialDate && props.initialLocale !== store.locale) {
+    store.setLocale(props.initialLocale)
   }
 })
 
-watch(() => props.locale, (newLocale) => {
-  loadLocale(newLocale || 'ru')
+watch(() => props.initialLocale, (newLocale) => {
+  if (newLocale && newLocale !== store.locale) {
+    store.setLocale(newLocale)
+  }
 })
 
 const currentDate = ref<Date>(props.date ? new Date(props.date) : new Date())
